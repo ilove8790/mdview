@@ -2,6 +2,26 @@
 
 이 문서는 `mdview` 프로젝트의 전체 개발 작업 이력을 누적하여 기록하는 마스터 로그입니다.
 
+## 🚀 [2026-11-26] - 설계서 v02 확정, Rust+Tauri v2 스캐폴딩, 실행 스크립트, 폰트·창제목 개선 및 빌드 판올림 (v0.1.1.261126)
+
+- **작업 내용**:
+  - **Git 원격 저장소 연결 및 초기 푸시**:
+    - `origin`을 `git@github.com:ilove8790/mdview.git`로 등록하고 `main`, `develop` 브랜치 최초 푸시 완료.
+  - **설계서 v02 확정 및 지침 갱신 (`docs/mdview_design_v02_261126.md`, `CLAUDE.md`)**:
+    - 사용자 확정 5대 항목 반영: (1) Rust + Tauri v2(Vanilla TS + Vite), (2) HTML `<iframe sandbox="" srcdoc="...">` 샌드박스 렌더링 + 소스 토글, (3) 실행파일과 동일 폴더 포터블 `exe_dir/config.toml`, (4) Markdown `pulldown-cmark` `ENABLE_MATH` + 오프라인 KaTeX 수식 렌더링(`DOMPurify` 이후 KaTeX 적용), (5) 상단 멀티 탭 모드 및 세션 복원.
+    - 8개 Tauri IPC 커맨드 및 Windows GNU 툴체인(`.cargo/config.toml` CRL 검증 우회) 명세화.
+  - **Rust + Tauri v2 스캐폴딩 및 핵심 백엔드 모듈 구현**:
+    - `src-tauri/`: Workspace 루트 `Cargo.toml`(경량 릴리즈 프로필), `build.rs`(`../VERSION` → `MDVIEW_VERSION`), `tauri.conf.json`, `capabilities/default.json`, `src/lib.rs`(IPC 등록).
+    - `src-tauri/core/` (`mdview-core` 크레이트): Windows GNU 테스트 환경의 `comctl32` 매니페스트 제약을 격리하기 위해 순수 로직 분리 및 단위 테스트 구현 (`config.rs`, `fs_scanner.rs`, `file_io.rs`, `markdown.rs`).
+    - 프론트엔드 셸(`index.html`, `src/main.ts`, `src/styles.css`): 4영역+상단 탭 바 골격, 사이드바 토글, 뷰어↔에디터 자리 바꿈, KaTeX/DOMPurify/highlight.js 미리보기 파이프라인 연결.
+  - **실행 스크립트 추가 및 버전 번호 규칙 전환 (`mdview.ps1`, `mdview.bat`, `VERSION`, `AGENTS.md`, `CLAUDE.md`)**:
+    - `matools`를 참고해 `1: Run-Dev`, `2: Make-EXE`, `3: Make-Setup`, `4: Test`를 지원하는 `mdview.ps1`, `mdview.bat` 생성.
+    - `codmap` 프로젝트 기준 버전 규칙(`Major.Minor.Build.YYMMDD`)으로 전환하고 `Cargo.toml`/`tauri.conf.json`/`package.json`의 앞 3자리와 동기화 규칙 정립.
+  - **폰트 정책·창 제목 개선 및 빌드 판올림 (`v0.1.0.261126` → `v0.1.1.261126`)**:
+    - 폰트를 내장하지 않고 일반 본문은 가변폭, 에디터·뷰어 코드 영역은 `"D2Coding", "Consolas", "Malgun Gothic", monospace` 고정폭 폴백으로 적용(`config.rs`, `fs_scanner.rs`, `styles.css`, `main.ts`, 설계서 v02).
+    - 좌하단 버전 배지를 제거하고 메인 창 제목을 `MD View - v{MDVIEW_VERSION}` 형식으로 변경(`lib.rs`, `tauri.conf.json`, `index.html`, `main.ts`).
+    - 빌드번호 1 증가 (`0.1.0.261126` → `0.1.1.261126`) 및 관련 매니페스트(`VERSION`, `Cargo.toml`, `core/Cargo.toml`, `tauri.conf.json`, `package.json`, `package-lock.json`) 동기화.
+
 ## 🚀 [2026-11-26] - mdview 프로젝트 초기화, 기본 지침 수립 및 설계서 v01 작성 (v0.1.261126.1)
 
 - **배경 및 목적**:

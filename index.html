@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MD View</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 맨 왼쪽 세로 사이드바 -->
+      <aside id="sidebar" aria-label="창 제어 사이드바">
+        <div class="sidebar-group">
+          <button id="btn-toggle-explorer" class="sidebar-btn active" title="파일탐색창 표시/숨김">📁</button>
+          <button id="btn-toggle-viewer" class="sidebar-btn active" title="뷰어창 표시/숨김">👁</button>
+          <button id="btn-toggle-editor" class="sidebar-btn active" title="에디터창 표시/숨김">✏</button>
+          <button id="btn-swap-panes" class="sidebar-btn" title="뷰어 ↔ 에디터 위치 바꾸기">⇄</button>
+        </div>
+      </aside>
+
+      <!-- 파일탐색창 (상단 즐겨찾기 + 하단 텍스트 파일 목록) -->
+      <aside id="explorer-pane" aria-label="파일탐색창">
+        <section id="favorites-section">
+          <header class="section-header">
+            <span>즐겨찾기</span>
+          </header>
+          <div id="favorites-list" class="panel-list">
+            <div class="empty-hint">즐겨찾기한 프로젝트·폴더·파일이 여기에 표시됩니다.</div>
+          </div>
+        </section>
+        <section id="files-section">
+          <header class="section-header">
+            <span>파일 리스트</span>
+          </header>
+          <div id="file-list" class="panel-list">
+            <div class="empty-hint">폴더를 선택하면 텍스트 파일 목록이 표시됩니다.</div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- 작업 영역 (상단 멀티 탭 바 + 하단 뷰어/에디터 분할 영역) -->
+      <main id="workspace">
+        <div id="tab-bar" role="tablist" aria-label="열린 파일 탭"></div>
+        <div id="panes-container" class="viewer-first">
+          <section id="viewer-pane" aria-label="뷰어창">
+            <header class="pane-header">
+              <span>뷰어</span>
+              <span id="viewer-meta" class="pane-meta">Markdown + KaTeX</span>
+            </header>
+            <div id="viewer-content" class="viewer-body"></div>
+          </section>
+          <section id="editor-pane" aria-label="에디터창">
+            <header class="pane-header">
+              <span>에디터</span>
+              <span id="editor-meta" class="pane-meta">UTF-8 · LF</span>
+            </header>
+            <div id="editor-host" class="editor-body"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

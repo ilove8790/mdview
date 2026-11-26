@@ -1,0 +1,3 @@
+[http]
+# Windows 사내 네트워크(Schannel) 환경에서 crates.io CRL 파기 확인 오류 방지
+check-revoke = false

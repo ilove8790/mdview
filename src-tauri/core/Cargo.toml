@@ -1,0 +1,11 @@
+[package]
+name = "mdview-core"
+version = "0.1.1"
+description = "mdview 핵심 파일 탐색·설정·I/O·마크다운 변환 라이브러리"
+authors = ["schlee"]
+edition = "2021"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+pulldown-cmark = "0.13"

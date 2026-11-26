@@ -1,0 +1,39 @@
+[workspace]
+members = ["core"]
+default-members = [".", "core"]
+
+[package]
+name = "mdview"
+version = "0.1.1"
+description = "초경량 마크다운 뷰어 겸 에디터 (mdview)"
+authors = ["schlee"]
+edition = "2021"
+
+[lib]
+name = "mdview_lib"
+crate-type = ["rlib"]
+test = false
+doctest = false
+
+[[bin]]
+name = "mdview"
+path = "src/main.rs"
+test = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+mdview-core = { path = "core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

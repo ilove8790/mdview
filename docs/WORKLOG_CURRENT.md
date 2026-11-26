@@ -1,16 +1,14 @@
 # 현재 작업 내역 (Current Worklog)
 
-## 🚀 [2026-11-26] - mdview 프로젝트 초기화, 기본 지침 수립 및 설계서 v01 작성 (v0.1.261126.1)
+## 🚀 [2026-11-26] - 설계서 v02 확정, Rust+Tauri v2 스캐폴딩, 실행 스크립트, 폰트·창제목 개선 및 빌드 판올림 (v0.1.1.261126)
 
 - **완료 내역**:
-  - 루트 기본 구성 및 버전 관리 체계 수립: `VERSION` (`0.1.261126.1`), `.gitignore` (Rust/Tauri·Python/uv 겸용), `AGENTS.md`, `CLAUDE.md` 생성.
-  - 설계서 v01 작성 (`docs/mdview_design_v01_261126.md`):
-    - 4영역 UI/UX(세로 사이드바, 상하 분할 파일탐색창, 뷰어창, 에디터창) 및 뷰어↔에디터 위치 전환/설정 영속성 명세.
-    - 상단 즐겨찾기(프로젝트/폴더/파일) 및 하단 2단계 바이너리 제외 필터링 알고리즘 정의.
-    - 경량화 목표 대비 Rust(`Tauri v2` / 네이티브 GUI) 및 Python(`uv` + `PySide6` / `pywebview`) 비교 분석 및 추천안 정리.
-  - Git 저장소 초기화(`main`, `develop` 브랜치) 및 초기 커밋 완료.
+  - GitHub 원격 저장소(`git@github.com:ilove8790/mdview.git`) 연결 및 초기 `main`/`develop` 브랜치 푸시 완료.
+  - 확정 5대 결정(Rust+Tauri v2, HTML 샌드박스, 포터블 `exe_dir/config.toml`, KaTeX 수식, 상단 멀티 탭)을 반영한 설계서 v02([mdview_design_v02_261126.md](file:///D:/AxProjects/mdview/docs/mdview_design_v02_261126.md)) 및 `CLAUDE.md`·`AGENTS.md` 갱신.
+  - Rust + Tauri v2 스캐폴딩(`src-tauri/` + `mdview-core` 분리) 및 Vanilla TS/Vite 셸(`src/`) 구축, 실행 스크립트(`mdview.ps1`, `mdview.bat`) 생성.
+  - `codmap` 기준 버전 규칙(`Major.Minor.Build.YYMMDD`) 전환, D2Coding 비내장 OS 폴백 고정폭 폰트 정책 적용, 창 제목 `MD View - v{VERSION}` 표시(좌하단 배지 제거) 및 빌드번호 판올림(`0.1.0.261126` → `0.1.1.261126`).
+  - `mdview.ps1 4` (`npm run build` + `mdview-core` 테스트 8건) 통과 확인.
 
 - **다음 작업**:
-  1. 사용자 설계서 v01 검토 피드백 수렴 및 5개 결정 사항(언어/GUI 스택, HTML 뷰 정책, 설정 경로 등) 확정.
-  2. 확정 사항 반영하여 설계서 v02(`docs/mdview_design_v02_YYMMDD.md`) 작성.
-  3. 확정된 언어 기준 프로젝트 스캐폴딩(`cargo` 또는 `uv init`) 및 Phase 1 MVP 구현 착수.
+  1. Phase 1 MVP 구현: CodeMirror 6 파일 열기/편집/저장(`Ctrl+S`), 상단 멀티 탭 상태 관리 및 닫기·세션 복원.
+  2. 파일탐색창(상단 즐겨찾기 CRUD, 하단 폴더·텍스트 파일 탐색), 분할 리사이저 및 실시간 KaTeX/HTML 샌드박스/JSON/텍스트 뷰어 연동.
