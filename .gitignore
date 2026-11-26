@@ -1,0 +1,67 @@
+# Rust / Tauri
+target/
+**/*.rs.bk
+*.pdb
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Python / uv
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.pytest_cache/
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDE / Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary Data
+.temp/
+.temp_data/
+
+# Security / Environments
+config.env
+.env
+*.env
+
+# Logs
+logs/
+*.log
+
+# Local Configurations
+.antigravitycli/
+scratch/
+config.local.toml
+*.version

@@ -1,0 +1,22 @@
+# mdview 작업 이력 (WORKLOG)
+
+이 문서는 `mdview` 프로젝트의 전체 개발 작업 이력을 누적하여 기록하는 마스터 로그입니다.
+
+## 🚀 [2026-11-26] - mdview 프로젝트 초기화, 기본 지침 수립 및 설계서 v01 작성 (v0.1.261126.1)
+
+- **배경 및 목적**:
+  - 마크다운(`.md`) 및 텍스트 기반 파일(`.html`, `.json`, `.txt` 등)을 빠르게 열람(뷰어)하고 동시에 편집(에디터)할 수 있는 초경량 앱 `mdview` 신규 착수.
+  - `d:/AxProjects/matools`의 작업 지침(`AGENTS.md`, `CLAUDE.md`) 및 전역 지침(`GEMINI.md`)을 참고하여 `mdview` 전용 개발 규칙과 버전 관리 체계를 표준화.
+- **작업 내용**:
+  - **프로젝트 기본 파일 생성 (`VERSION`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`)**:
+    - 버전 체계 `Major.Minor.YYMMDD.Build` 적용 및 초기 버전 `0.1.261126.1` 지정(`VERSION`).
+    - 언어 확정 전 상태이므로 Rust(Tauri 포함)와 Python(`uv`) 후보를 모두 수용하는 `.gitignore` 구성.
+    - `AGENTS.md` 및 `CLAUDE.md`에 한국어 응답 원칙, `docs/` 문서 통합 관리 규칙, 버전 업 시 자동 커밋/푸시 규칙, `develop`/`main` 브랜치 전략, Python 채택 시 `uv` 필수 규칙, 보안 수칙, 타 프로젝트(`matools`) Read-Only 규칙 명문화.
+  - **설계서 v01 작성 (`docs/mdview_design_v01_261126.md`)**:
+    - 4영역 UI 구조(`사이드바 | 파일탐색창 | 뷰어창 | 에디터창`) 및 뷰어↔에디터 자리 바꿈(`pane_order`), `config.toml` 영속성 스키마 초안 정의.
+    - 파일탐색창 상단 즐겨찾기(프로젝트명·폴더명·파일명) 관리 및 하단 2단계 바이너리 제외 필터링·대용량 파일 방어·미저장 보호 정책 명세.
+    - 로컬 툴체인(`rustc 1.99.1`, `cargo 1.99.1`, `uv 0.11.26`, `Python 3.12.10`, `WebView2 158.0.4370.33`) 기반 기술 스택 비교표 작성(1순위 추천: Rust + Tauri v2, 대안: Rust 순수 네이티브, Python `uv` + PySide6/`pywebview`).
+    - 설계서 v02 확정을 위한 5개 검토 항목 도출.
+  - **작업 로그 및 Git 초기화**:
+    - `docs/WORKLOG_CURRENT.md`, `docs/WORKLOG.md` 생성.
+    - `git init -b main` → 초기 커밋 → `develop` 브랜치 생성 완료.
