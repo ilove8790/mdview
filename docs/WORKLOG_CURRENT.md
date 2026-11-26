@@ -1,13 +1,13 @@
 # 현재 작업 내역 (Current Worklog)
 
-## 🚀 [2026-11-26] - Phase 1 MVP 구현, UI 레이아웃 개편 및 마이너 판올림 (v0.2.0.261126)
+## 🚀 [2026-11-26] - 뷰어 기본 구성, 에디터 열기/닫기, 줄 위치 양방향 연동 및 마이너 판올림 (v0.3.0.261126)
 
 - **완료 내역**:
-  - **상단 가로 툴바 및 레이아웃 개편**: 좌측 사이드바를 제거하고 `📁 👁 ✏ ⇄ ⚙` 상단 가로 툴바(`#pane-toolbar`), 오버플로우 전용 탭 수평 스크롤(`‹`/`›`, 세로 스크롤 차단), 설정 모달(`#settings-modal`, 기본 `pane_order`·글꼴·탭 크기 등 `config.toml` 영속 저장) 구현 및 설계서 v03·v04([mdview_design_v04_261126.md](file:///D:/AxProjects/mdview/docs/mdview_design_v04_261126.md)) 반영.
-  - **안전 편집 · 저장 · 닫기 · 종료 수명주기**: `'에디터'` 라벨 다음 `읽기전용`(회색, 기본값)/`편집가능`(빨강) 탭별 토글, 수정 시 `UTF-8 · LF/CRLF` 왼쪽 `[저장]` 버튼 빨강 깜빡임 및 저장 성공 시 자동 `읽기전용` 복귀, 미저장 탭 빨강+`*` 표기, `Ctrl+Z` 원복 시 dirty 자동 해제, 닫기(`×`/중간 클릭/`Ctrl+W`)·앱 종료(`onCloseRequested`) 시 미저장 탭 순차 확인 구현.
-  - **즐겨찾기 · 파일탐색기 · 멀티 탭 · 포맷별 뷰어**: 즐겨찾기 `[+ 폴더]`/`[+ 파일]`/`[★]`/`[×]` CRUD 및 경로 존재 검증(`check_paths_exist`), 폴더 선택(`[📂 폴더]`)·상위 이동(`[⬆]`)·새로고침(`[↻]`), 확장자별 뷰어(Markdown+KaTeX, HTML 미리보기/소스 전환, JSON Pretty-Print, 코드/텍스트 `highlight.js`) 및 세션(`last_folder`, `open_tabs`, `active_tab`) 복원.
-  - **마이너 버전 판올림**: `0.1.1.261126` → `0.2.0.261126` (`VERSION`, `Cargo.toml`, `core/Cargo.toml`, `tauri.conf.json`, `package.json`, `package-lock.json` 동기화).
+  - **뷰어 기본 구성 · 에디터 열기/닫기 수명주기**: 시작 시 에디터를 숨기고(`LayoutConfig.default().show_editor = false`, `isEditorOpen = false`), 뷰어 헤더 우측 `#btn-viewer-editor-toggle`(`에디터 열기`/`에디터 닫기`)과 상단 툴바 `#btn-toggle-editor`를 통합 연동(설정 모달의 에디터창 체크박스 제거).
+  - **에디터 닫기 보호 및 읽기전용 초기화**: `에디터 닫기` 시 미저장 탭 존재 시 `[저장 후 닫기] / [변경사항 버리고 닫기] / [취소]` 확인 모달로 순차 보호하며, 닫기 완료 시 전체 탭을 `읽기전용`으로 초기화해 재오픈 시 항상 읽기전용 상태로 시작하도록 구성.
+  - **마크다운 줄 번호 주입 · 양방향 스크롤 연동**: `markdown.rs`의 `Parser::into_offset_iter()` + `LineAnnotatingWriter`로 블록 태그에 `data-source-line` 속성을 주입하고, `src/scroll_sync.ts`에서 마크다운(`DOMPurify` `ADD_ATTR` 보존·선형 보간)/코드(줄 높이)/JSON(비율) 포맷별 양방향 스크롤·열기/닫기 위치 연동 및 `80ms` 반향 잠금 구현.
+  - **설계서 v05 및 마이너 판올림**: [mdview_design_v05_261126.md](file:///D:/AxProjects/mdview/docs/mdview_design_v05_261126.md) 작성·[CLAUDE.md](file:///D:/AxProjects/mdview/CLAUDE.md) 링크 갱신, 마이너 버전 `0.2.0.261126` → `0.3.0.261126` 동기화.
 
 - **다음 작업**:
   1. Phase 2 고도화: 좌우/상하 분할 드래그 리사이저(창 분할 폭 `config.toml` 반영) 및 뷰어 다크 테마 지원.
-  2. 최근 열람 문서 기록·본문 검색/찾기 및 `main` 브랜치 병합/릴리즈 태그(`v0.2.0.261126`)·EXE/설치파일 패키징 검증.
+  2. 최근 열람 문서 기록·본문 검색/찾기 및 `main` 브랜치 병합·릴리즈 패키징/태그 검증.

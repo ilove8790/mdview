@@ -61,6 +61,7 @@ export async function renderTabViewer(
     btnHtmlSource.classList.toggle("active", !isPreview);
 
     if (isPreview) {
+      viewerContentEl.dataset.viewerMode = "html-preview";
       viewerContentEl.classList.add("html-preview-mode");
       viewerContentEl.innerHTML = "";
       const iframe = document.createElement("iframe");
@@ -70,6 +71,7 @@ export async function renderTabViewer(
       viewerContentEl.appendChild(iframe);
       viewerMetaEl.textContent = "HTML 미리보기 (sandbox)";
     } else {
+      viewerContentEl.dataset.viewerMode = "code";
       viewerContentEl.classList.remove("html-preview-mode");
       const highlighted = hljs.highlight(tab.content, { language: "xml" }).value;
       viewerContentEl.innerHTML = `<pre class="viewer-code-view"><code class="hljs language-xml">${highlighted}</code></pre>`;
@@ -81,12 +83,13 @@ export async function renderTabViewer(
   htmlToggleEl.classList.add("hidden");
   viewerContentEl.classList.remove("html-preview-mode");
 
-  // Markdown 파일: Rust pulldown-cmark -> DOMPurify -> KaTeX -> highlight.js
+  // Markdown 파일: Rust pulldown-cmark -> DOMPurify(data-source-line 보존) -> KaTeX -> highlight.js
   if (MARKDOWN_EXTENSIONS.has(ext)) {
     const rawHtml = await invoke<string>("render_markdown", { content: tab.content });
     if (seq !== renderSequence) return;
 
-    const safeHtml = DOMPurify.sanitize(rawHtml);
+    viewerContentEl.dataset.viewerMode = "markdown";
+    const safeHtml = DOMPurify.sanitize(rawHtml, { ADD_ATTR: ["data-source-line"] });
     viewerContentEl.innerHTML = safeHtml;
 
     viewerContentEl.querySelectorAll<HTMLElement>(".math-inline").forEach((el) => {
@@ -109,10 +112,12 @@ export async function renderTabViewer(
       const parsed: unknown = JSON.parse(tab.content);
       const formatted = JSON.stringify(parsed, null, 2);
       const highlighted = hljs.highlight(formatted, { language: "json" }).value;
+      viewerContentEl.dataset.viewerMode = "json-formatted";
       viewerContentEl.innerHTML = `<pre class="viewer-code-view"><code class="hljs language-json">${highlighted}</code></pre>`;
       viewerMetaEl.textContent = "JSON (포맷팅됨)";
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      viewerContentEl.dataset.viewerMode = "code";
       viewerContentEl.innerHTML =
         `<div class="viewer-error-banner">JSON 파싱 오류: ${escapeHtml(message)}</div>` +
         `<pre class="viewer-code-view"><code>${escapeHtml(tab.content)}</code></pre>`;
@@ -122,6 +127,7 @@ export async function renderTabViewer(
   }
 
   // 일반 코드 및 텍스트 파일: 고정폭 코드 뷰어 + highlight.js
+  viewerContentEl.dataset.viewerMode = "code";
   if (ext && hljs.getLanguage(ext)) {
     const highlighted = hljs.highlight(tab.content, { language: ext }).value;
     viewerContentEl.innerHTML = `<pre class="viewer-code-view"><code class="hljs language-${escapeHtml(ext)}">${highlighted}</code></pre>`;

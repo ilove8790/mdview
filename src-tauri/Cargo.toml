@@ -4,7 +4,7 @@ default-members = [".", "core"]
 
 [package]
 name = "mdview"
-version = "0.2.0"
+version = "0.3.0"
 description = "초경량 마크다운 뷰어 겸 에디터 (mdview)"
 authors = ["schlee"]
 edition = "2021"

@@ -1,6 +1,6 @@
 [package]
 name = "mdview-core"
-version = "0.2.0"
+version = "0.3.0"
 description = "mdview 핵심 파일 탐색·설정·I/O·마크다운 변환 라이브러리"
 authors = ["schlee"]
 edition = "2021"

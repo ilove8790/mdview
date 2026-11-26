@@ -44,7 +44,7 @@ impl Default for LayoutConfig {
         Self {
             show_explorer: true,
             show_viewer: true,
-            show_editor: true,
+            show_editor: false,
             pane_order: "viewer_first".to_string(),
             explorer_width: 280,
             favorites_ratio: 0.35,
@@ -221,6 +221,8 @@ mod tests {
         assert!(cfg_path.exists());
         assert_eq!(loaded.layout.pane_order, "viewer_first");
         assert!(loaded.layout.show_explorer);
+        assert!(loaded.layout.show_viewer);
+        assert!(!loaded.layout.show_editor);
 
         let _ = fs::remove_dir_all(dir);
     }

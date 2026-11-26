@@ -11,7 +11,7 @@ D:/AxProjects/mdview/
 ## 프로젝트 설계서 지침
 
 - **경로**: `docs/mdview_design_vXX_YYMMDD.md`
-- **최신 버전**: [mdview_design_v04_261126.md](file:///D:/AxProjects/mdview/docs/mdview_design_v04_261126.md)
+- **최신 버전**: [mdview_design_v05_261126.md](file:///D:/AxProjects/mdview/docs/mdview_design_v05_261126.md)
 - **지침**: 새로운 설계 및 아키텍처적 변경을 수행할 때는 반드시 상기 설계서의 다음 버전(`v04`, `v05`, ...)을 신규 작성하고 상시 참고하여 일관성을 보장할 것.
 
 ## 기술 스택 및 패키지 관리 지침 (확정)

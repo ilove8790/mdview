@@ -2,6 +2,21 @@
 
 이 문서는 `mdview` 프로젝트의 전체 개발 작업 이력을 누적하여 기록하는 마스터 로그입니다.
 
+## 🚀 [2026-11-26] - 뷰어 기본 구성, 에디터 열기/닫기, 줄 위치 양방향 연동 및 마이너 판올림 (v0.3.0.261126)
+
+- **작업 내용**:
+  - **뷰어 우선 기본 레이아웃 및 `에디터 열기`/`에디터 닫기` 제어 (`config.rs`, `index.html`, `styles.css`, `main.ts`)**:
+    - `LayoutConfig::default().show_editor = false`로 변경하고 시작 시 `isEditorOpen = false`, `show_viewer = true`를 강제해 뷰어 단독 구성으로 시작하도록 개편(에디터 닫힘 상태에서 뷰어 숨김 방지).
+    - `#viewer-pane` 헤더 우측에 `#btn-viewer-editor-toggle`(`에디터 열기` ↔ `에디터 닫기`) 버튼을 추가하고 상단 툴바 `#btn-toggle-editor`와 통합, 설정 모달에서 에디터창 기본 표시 체크박스를 제거.
+    - 에디터 닫기(`closeEditorPane`) 시 미저장 탭이 있으면 활성 탭 우선 순으로 `[저장 후 닫기] / [변경사항 버리고 닫기] / [취소]` 3버튼 확인 모달로 보호하고, 닫기 완료 시 전체 탭 `readOnly = true`로 초기화.
+  - **소스 줄 번호 매핑 및 양방향 스크롤 연동 (`markdown.rs`, `viewer.ts`, `scroll_sync.ts`)**:
+    - `markdown.rs`에서 `Parser::into_offset_iter()`와 `LineAnnotatingWriter`(`Cell<TagInjectState>`)로 블록 태그(`h1~h6`, `p`, `blockquote`, `pre`, `li`, `table`/`thead`/`tr`, `hr`, `div.math-display`)에 `data-source-line` 주입 및 테스트(`attaches_source_line_attributes_to_markdown_blocks`) 추가.
+    - `viewer.ts`에서 `DOMPurify.sanitize(..., { ADD_ATTR: ["data-source-line"] })` 적용 및 `dataset.viewerMode` 태깅.
+    - `scroll_sync.ts`에서 `에디터 열기`(뷰어 상단 줄로 에디터 스크롤·커서·뷰어 동시 정렬), `에디터 닫기`(에디터 줄 위치 유지), 양방향 실시간 스크롤(`80ms` 반향 잠금), 편집 중 뷰어 스크롤 고정을 구현.
+  - **설계서 v05 확정 및 마이너 버전 판올림 (`v0.2.0.261126` → `v0.3.0.261126`)**:
+    - `docs/mdview_design_v05_261126.md` 신규 작성 및 `CLAUDE.md` 링크 갱신.
+    - `VERSION`을 `0.3.0.261126`으로, `Cargo.toml`/`core/Cargo.toml`/`tauri.conf.json`/`package.json`/`package-lock.json`을 `0.3.0`으로 동기화.
+
 ## 🚀 [2026-11-26] - Phase 1 MVP 구현, UI 레이아웃 개편 및 마이너 판올림 (v0.2.0.261126)
 
 - **작업 내용**:

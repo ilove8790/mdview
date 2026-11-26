@@ -10,6 +10,7 @@ import "highlight.js/styles/github.css";
 import "katex/dist/katex.min.css";
 import "./styles.css";
 import { showAlertModal, showConfirmModal, showFavoriteModal } from "./dialogs";
+import { createScrollSyncController, getEditorTopLine, getViewerTopLine } from "./scroll_sync";
 import {
   basenameOf,
   isTabDirty,
@@ -68,6 +69,8 @@ const pathExistsMap = new Map<string, boolean>();
 let isSyncingEditor = false;
 let renderTimer: number | null = null;
 let isHandlingWindowClose = false;
+let isEditorOpen = false;
+const scrollSync = createScrollSyncController();
 
 const readOnlyCompartment = new Compartment();
 const wordWrapCompartment = new Compartment();
@@ -80,7 +83,7 @@ function createDefaultConfig(): AppConfig {
     layout: {
       show_explorer: true,
       show_viewer: true,
-      show_editor: true,
+      show_editor: false,
       pane_order: "viewer_first",
       explorer_width: 280,
       favorites_ratio: 0.35,
@@ -165,12 +168,15 @@ function scheduleViewerRender(tab: EditorTab): void {
   renderTimer = window.setTimeout(() => {
     const active = getActiveTab();
     if (active && active.id === tab.id) {
-      void refreshViewer(active);
+      void refreshViewer(active, { syncFromEditor: true });
     }
   }, 120);
 }
 
-async function refreshViewer(tab?: EditorTab): Promise<void> {
+async function refreshViewer(
+  tab?: EditorTab,
+  options: { syncFromEditor?: boolean; resetToTop?: boolean } = {}
+): Promise<void> {
   const target = tab ?? getActiveTab();
   const viewerContentEl = document.getElementById("viewer-content");
   const viewerMetaEl = document.getElementById("viewer-meta");
@@ -190,23 +196,29 @@ async function refreshViewer(tab?: EditorTab): Promise<void> {
   }
 
   if (!isTauriRuntime() && ["md", "markdown", "mdown", "mkd"].includes(target.extension.toLowerCase())) {
+    viewerContentEl.dataset.viewerMode = "code";
     htmlToggleEl.classList.add("hidden");
     viewerContentEl.classList.remove("html-preview-mode");
     viewerContentEl.innerHTML = `<pre class="viewer-code-view"></pre>`;
     const codeEl = viewerContentEl.querySelector("pre");
     if (codeEl) codeEl.textContent = target.content;
     viewerMetaEl.textContent = "Markdown (미리보기)";
-    return;
+  } else {
+    await renderTabViewer(
+      target,
+      viewerContentEl,
+      viewerMetaEl,
+      htmlToggleEl,
+      btnHtmlPreview,
+      btnHtmlSource
+    );
   }
 
-  await renderTabViewer(
-    target,
-    viewerContentEl,
-    viewerMetaEl,
-    htmlToggleEl,
-    btnHtmlPreview,
-    btnHtmlSource
-  );
+  if (options.resetToTop) {
+    scrollSync.resetScroll(viewerContentEl, editorView);
+  } else if (options.syncFromEditor && isEditorOpen && editorView && target.id === activeTabId) {
+    scrollSync.syncViewerFromEditor(viewerContentEl, editorView);
+  }
 }
 
 /** 에디터 헤더의 읽기전용/편집가능 딱지, 저장 버튼 깜빡임, UTF-8/줄바꿈 메타 동기화 */
@@ -275,17 +287,26 @@ function applyLayout(layout: LayoutConfig): void {
   const btnViewer = document.getElementById("btn-toggle-viewer");
   const btnEditor = document.getElementById("btn-toggle-editor");
   const btnSwap = document.getElementById("btn-swap-panes");
+  const btnViewerEditorToggle = document.getElementById("btn-viewer-editor-toggle");
 
   document.documentElement.style.setProperty("--explorer-width", `${layout.explorer_width}px`);
   paneToolbar?.classList.toggle("compact", !layout.show_explorer);
 
   explorerPane?.classList.toggle("hidden", !layout.show_explorer);
   viewerPane?.classList.toggle("hidden", !layout.show_viewer);
-  editorPane?.classList.toggle("hidden", !layout.show_editor);
+  editorPane?.classList.toggle("hidden", !isEditorOpen);
 
   btnExplorer?.classList.toggle("active", layout.show_explorer);
   btnViewer?.classList.toggle("active", layout.show_viewer);
-  btnEditor?.classList.toggle("active", layout.show_editor);
+  btnEditor?.classList.toggle("active", isEditorOpen);
+
+  if (btnViewerEditorToggle) {
+    btnViewerEditorToggle.textContent = isEditorOpen ? "에디터 닫기" : "에디터 열기";
+    btnViewerEditorToggle.classList.toggle("open", isEditorOpen);
+    btnViewerEditorToggle.title = isEditorOpen
+      ? "오른쪽 에디터 창 닫기"
+      : "오른쪽에 에디터 창 열기";
+  }
 
   const orderClass = layout.pane_order === "editor_first" ? "editor-first" : "viewer-first";
   panesContainer?.classList.remove("viewer-first", "editor-first");
@@ -424,7 +445,13 @@ function setActiveTab(tabId: string, persistSession = true): void {
 
   activeTabId = target.id;
   syncActiveTabToEditor(target);
-  void refreshViewer(target);
+
+  const viewerContent = document.getElementById("viewer-content");
+  if (viewerContent) {
+    scrollSync.resetScroll(viewerContent, editorView);
+  }
+
+  void refreshViewer(target, { resetToTop: true });
   renderTabs();
   renderFileList();
 
@@ -569,6 +596,115 @@ async function toggleEditorMode(): Promise<void> {
     syncActiveTabToEditor(tab);
     void refreshViewer(tab);
     renderTabs();
+  }
+}
+
+/** 뷰어 현재 줄 위치를 유지하며 오른쪽 에디터 창 열기 */
+function openEditorPane(): void {
+  if (isEditorOpen || !currentConfig) return;
+
+  const viewerContent = document.getElementById("viewer-content");
+  const targetLine =
+    viewerContent && editorView
+      ? getViewerTopLine(viewerContent, editorView.state.doc.lines)
+      : 1;
+
+  isEditorOpen = true;
+  currentConfig.layout.show_editor = true;
+  applyLayout(currentConfig.layout);
+  updateEditorControls();
+
+  if (viewerContent && editorView) {
+    const activeEditor = editorView;
+    activeEditor.requestMeasure();
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (isEditorOpen && editorView === activeEditor) {
+          scrollSync.syncBothToLine(targetLine, viewerContent, activeEditor, true);
+        }
+      });
+    });
+  }
+}
+
+/** 에디터 창 닫기 (미저장 파일 존재 시 순차 저장/폐기/취소 확인 및 읽기전용 초기화) */
+async function closeEditorPane(): Promise<boolean> {
+  if (!isEditorOpen || !currentConfig) return true;
+
+  const dirtyIds = tabs.filter(isTabDirty).map((t) => t.id);
+  const orderedDirtyIds = dirtyIds.includes(activeTabId)
+    ? [activeTabId, ...dirtyIds.filter((id) => id !== activeTabId)]
+    : dirtyIds;
+
+  for (const id of orderedDirtyIds) {
+    const tab = tabs.find((t) => t.id === id);
+    if (!tab || !isTabDirty(tab)) continue;
+
+    setActiveTab(tab.id, false);
+    const choice = await showConfirmModal({
+      title: "에디터 닫기 — 미저장 확인",
+      message: `'${tab.name}' 파일에 저장되지 않은 변경사항이 있습니다.\n에디터를 닫기 전에 저장하시겠습니까?`,
+      buttons: [
+        { id: "save", label: "저장 후 닫기", variant: "primary" },
+        { id: "discard", label: "변경사항 버리고 닫기", variant: "danger" },
+        { id: "cancel", label: "취소", variant: "secondary" },
+      ],
+      cancelId: "cancel",
+    });
+
+    if (choice === "cancel") {
+      return false;
+    }
+    if (choice === "save") {
+      const saved = await saveTab(tab);
+      if (!saved) return false;
+    } else {
+      tab.content = tab.savedContent;
+      tab.readOnly = true;
+      if (tab.id === activeTabId) {
+        syncActiveTabToEditor(tab);
+        await refreshViewer(tab);
+      }
+      renderTabs();
+    }
+  }
+
+  const viewerContent = document.getElementById("viewer-content");
+  const keepLine = editorView ? getEditorTopLine(editorView) : 1;
+  const totalLines = editorView ? editorView.state.doc.lines : 1;
+
+  for (const tab of tabs) {
+    tab.readOnly = true;
+  }
+  const active = getActiveTab();
+  if (active && editorView) {
+    editorView.dispatch({
+      effects: readOnlyCompartment.reconfigure(EditorState.readOnly.of(true)),
+    });
+  }
+
+  isEditorOpen = false;
+  currentConfig.layout.show_editor = false;
+  if (!currentConfig.layout.show_viewer) {
+    currentConfig.layout.show_viewer = true;
+  }
+  applyLayout(currentConfig.layout);
+  updateEditorControls(active);
+
+  if (viewerContent) {
+    window.requestAnimationFrame(() => {
+      scrollSync.syncViewerOnlyToLine(viewerContent, keepLine, totalLines);
+    });
+  }
+
+  return true;
+}
+
+async function toggleEditorPane(): Promise<void> {
+  if (isEditorOpen) {
+    await closeEditorPane();
+  } else {
+    openEditorPane();
   }
 }
 
@@ -914,7 +1050,6 @@ function fillSettingsForm(config: AppConfig): void {
 
   const showExplorerEl = document.getElementById("setting-show-explorer") as HTMLInputElement | null;
   const showViewerEl = document.getElementById("setting-show-viewer") as HTMLInputElement | null;
-  const showEditorEl = document.getElementById("setting-show-editor") as HTMLInputElement | null;
   const fontFamilyEl = document.getElementById("setting-font-family") as HTMLInputElement | null;
   const editorFontSizeEl = document.getElementById("setting-editor-font-size") as HTMLInputElement | null;
   const viewerFontSizeEl = document.getElementById("setting-viewer-font-size") as HTMLInputElement | null;
@@ -923,7 +1058,6 @@ function fillSettingsForm(config: AppConfig): void {
 
   if (showExplorerEl) showExplorerEl.checked = config.layout.show_explorer;
   if (showViewerEl) showViewerEl.checked = config.layout.show_viewer;
-  if (showEditorEl) showEditorEl.checked = config.layout.show_editor;
   if (fontFamilyEl) fontFamilyEl.value = config.editor.font_family;
   if (editorFontSizeEl) editorFontSizeEl.value = String(config.editor.font_size);
   if (viewerFontSizeEl) viewerFontSizeEl.value = String(config.viewer.font_size);
@@ -967,7 +1101,6 @@ function saveSettingsFromForm(): void {
 
   const showExplorerEl = document.getElementById("setting-show-explorer") as HTMLInputElement | null;
   const showViewerEl = document.getElementById("setting-show-viewer") as HTMLInputElement | null;
-  const showEditorEl = document.getElementById("setting-show-editor") as HTMLInputElement | null;
   const fontFamilyEl = document.getElementById("setting-font-family") as HTMLInputElement | null;
   const editorFontSizeEl = document.getElementById("setting-editor-font-size") as HTMLInputElement | null;
   const viewerFontSizeEl = document.getElementById("setting-viewer-font-size") as HTMLInputElement | null;
@@ -976,7 +1109,10 @@ function saveSettingsFromForm(): void {
 
   if (showExplorerEl) currentConfig.layout.show_explorer = showExplorerEl.checked;
   if (showViewerEl) currentConfig.layout.show_viewer = showViewerEl.checked;
-  if (showEditorEl) currentConfig.layout.show_editor = showEditorEl.checked;
+  if (!isEditorOpen && !currentConfig.layout.show_viewer) {
+    currentConfig.layout.show_viewer = true;
+  }
+  currentConfig.layout.show_editor = isEditorOpen;
 
   const fontFamily = fontFamilyEl?.value.trim() ?? "";
   currentConfig.editor.font_family = fontFamily || defaults.editor.font_family;
@@ -1104,7 +1240,7 @@ function registerKeyboardShortcuts(): void {
     if (lowerKey === "s") {
       event.preventDefault();
       const active = getActiveTab();
-      if (active && !active.readOnly && isTabDirty(active)) {
+      if (isEditorOpen && active && !active.readOnly && isTabDirty(active)) {
         void saveTab(active);
       }
       return;
@@ -1154,6 +1290,13 @@ async function bootstrap(): Promise<void> {
     currentConfig = createDefaultConfig();
   }
 
+  // 뷰어를 기본 화면 구성으로 사용하므로 앱 시작 시 에디터는 항상 숨김 상태로 출발
+  isEditorOpen = false;
+  currentConfig.layout.show_editor = false;
+  if (!currentConfig.layout.show_viewer) {
+    currentConfig.layout.show_viewer = true;
+  }
+
   applyEditorSettings(currentConfig);
   applyLayout(currentConfig.layout);
 
@@ -1168,6 +1311,8 @@ async function bootstrap(): Promise<void> {
     }),
     parent: editorHost,
   });
+
+  scrollSync.bind(viewerContent, () => editorView, () => isEditorOpen);
 
   renderTabs();
   updateEditorControls(welcomeTab);
@@ -1252,7 +1397,10 @@ async function bootstrap(): Promise<void> {
   }
   window.addEventListener("resize", updateTabScrollButtons);
 
-  // 상단 툴바 창 토글 및 좌우 순서 교체
+  // 뷰어 헤더 '에디터 열기/닫기' 버튼 및 상단 툴바 창 토글·좌우 순서 교체
+  document.getElementById("btn-viewer-editor-toggle")?.addEventListener("click", () => {
+    void toggleEditorPane();
+  });
   document.getElementById("btn-toggle-explorer")?.addEventListener("click", () => {
     if (!currentConfig) return;
     currentConfig.layout.show_explorer = !currentConfig.layout.show_explorer;
@@ -1261,15 +1409,15 @@ async function bootstrap(): Promise<void> {
   });
   document.getElementById("btn-toggle-viewer")?.addEventListener("click", () => {
     if (!currentConfig) return;
+    if (!isEditorOpen && currentConfig.layout.show_viewer) {
+      return;
+    }
     currentConfig.layout.show_viewer = !currentConfig.layout.show_viewer;
     applyLayout(currentConfig.layout);
     void persistCurrentConfig();
   });
   document.getElementById("btn-toggle-editor")?.addEventListener("click", () => {
-    if (!currentConfig) return;
-    currentConfig.layout.show_editor = !currentConfig.layout.show_editor;
-    applyLayout(currentConfig.layout);
-    void persistCurrentConfig();
+    void toggleEditorPane();
   });
   document.getElementById("btn-swap-panes")?.addEventListener("click", () => {
     if (!currentConfig) return;
