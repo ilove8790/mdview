@@ -2,6 +2,24 @@
 
 이 문서는 `mdview` 프로젝트의 전체 개발 작업 이력을 누적하여 기록하는 마스터 로그입니다.
 
+## 🚀 [2026-11-26] - Phase 1 MVP 구현, UI 레이아웃 개편 및 마이너 판올림 (v0.2.0.261126)
+
+- **작업 내용**:
+  - **UI 레이아웃 개편 및 상단 통합 바 구축 (`docs/mdview_design_v03_261126.md`, `index.html`, `src/styles.css`)**:
+    - 좌측 세로 사이드바를 제거하고 즐겨찾기 바로 위 상단 가로 툴바(`#pane-toolbar`: 컬러 SVG `[📁][👁][✏][⇄][⚙]`)를 배치하여 `즐겨찾기`·`뷰어`·`에디터` 헤더를 동일 수평선에 정렬.
+    - `⇄` 클릭 시 뷰어·에디터 패널과 툴바 아이콘 순서를 동시 전환하고, `⚙` 설정 모달(`#settings-modal`)에서 기본 배치(`viewer_first`/`editor_first`), 표시 창, 글꼴, 줄바꿈 등을 `exe_dir/config.toml`에 저장하도록 연동.
+    - 탭 바 상하 스크롤을 차단하고 탭 오버플로우 시에만 좌·우 수평 스크롤 화살표(`‹`/`›`)를 표시.
+  - **안전 편집 · 저장 · 닫기 · 종료 수명주기 구현 (`src/main.ts`, `src/dialogs.ts`, `src-tauri/capabilities/default.json`)**:
+    - `'에디터'` 라벨 다음 위치에 탭별 **`읽기전용`**(회색, 기본값) / **`편집가능`**(빨강) 토글 배지를 배치하고, `welcome.md` 가상 탭은 항상 읽기전용으로 보호.
+    - 편집으로 내용이 변경되면 탭 제목을 빨간색+`*`로 강조하고 `UTF-8 · LF/CRLF` 왼쪽 `[저장]` 버튼을 빨간색 깜빡임으로 활성화하며, 저장 성공 시(버튼 또는 `Ctrl+S`) 자동으로 `읽기전용`으로 복귀(실패 시 `편집가능`+dirty 유지).
+    - `Ctrl+Z`로 원본 내용까지 되돌리면 dirty 상태 자동 해제, `편집가능→읽기전용` 전환 및 탭 닫기(`×`/중간 클릭/`Ctrl+W`)·앱 종료(`getCurrentWindow().onCloseRequested` + `allow-close`/`allow-destroy`) 시 미저장 탭을 순차 활성화해 저장/폐기/취소를 확인.
+  - **파일탐색기 · 멀티 탭 · 포맷별 뷰어 구현 (`src-tauri/core/src/fs_scanner.rs`, `src-tauri/src/lib.rs`, `src/types.ts`, `src/viewer.ts`)**:
+    - 백엔드에 `get_parent_directory`, `check_paths_exist` IPC 추가 및 즐겨찾기(`[+ 폴더]`, `[+ 파일]`, `[★]`, `[×]`, `.missing` 표시)·폴더 탐색(`[📂 폴더]`, `[⬆]`, `[↻]`) 구현.
+    - 경로 중복 방지 멀티 탭, 단축키(`Ctrl+S`, `Ctrl+W`, `Ctrl+Tab`/`Ctrl+Shift+Tab`, `Ctrl+B`), 세션 복원(`last_folder`, `open_tabs`, `active_tab`) 및 포맷별 뷰어(Markdown+KaTeX, HTML `sandbox iframe` 미리보기/소스 전환, JSON Pretty-Print+에러 배너, 코드/텍스트 `highlight.js`) 완성.
+  - **설계서 v04 확정 및 마이너 버전 판올림 (`v0.1.1.261126` → `v0.2.0.261126`)**:
+    - `docs/mdview_design_v04_261126.md` 신규 작성 및 `CLAUDE.md` 최신 설계서 링크 갱신.
+    - `VERSION`을 `0.2.0.261126`으로 올리고 `Cargo.toml`, `core/Cargo.toml`, `tauri.conf.json`, `package.json`, `package-lock.json`을 `0.2.0`으로 동기화.
+
 ## 🚀 [2026-11-26] - 설계서 v02 확정, Rust+Tauri v2 스캐폴딩, 실행 스크립트, 폰트·창제목 개선 및 빌드 판올림 (v0.1.1.261126)
 
 - **작업 내용**:

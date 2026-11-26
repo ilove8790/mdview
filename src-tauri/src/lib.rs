@@ -1,6 +1,8 @@
 use mdview_core::config::{load_config_from, resolve_config_path, save_config_to, AppConfig};
 use mdview_core::file_io::{read_text_file_impl, save_text_file_impl, TextFileContent};
-use mdview_core::fs_scanner::{list_viewable_entries, FileEntry};
+use mdview_core::fs_scanner::{
+    check_paths_exist as check_paths_exist_impl, get_parent_dir, list_viewable_entries, FileEntry,
+};
 use mdview_core::markdown::render_markdown_to_html;
 use std::path::Path;
 use tauri::Manager;
@@ -30,6 +32,16 @@ fn save_config(config: AppConfig) -> Result<(), String> {
 #[tauri::command]
 fn list_directory(dir_path: String) -> Result<Vec<FileEntry>, String> {
     list_viewable_entries(Path::new(&dir_path))
+}
+
+#[tauri::command]
+fn get_parent_directory(path: String) -> Option<String> {
+    get_parent_dir(Path::new(&path))
+}
+
+#[tauri::command]
+fn check_paths_exist(paths: Vec<String>) -> Vec<bool> {
+    check_paths_exist_impl(&paths)
 }
 
 #[tauri::command]
@@ -64,6 +76,8 @@ pub fn run() {
             load_config,
             save_config,
             list_directory,
+            get_parent_directory,
+            check_paths_exist,
             read_text_file,
             save_text_file,
             render_markdown,

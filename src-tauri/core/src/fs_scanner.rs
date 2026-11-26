@@ -159,6 +159,18 @@ pub fn list_viewable_entries(dir_path: &Path) -> Result<Vec<FileEntry>, String> 
     Ok(entries)
 }
 
+/// 지정 경로의 상위 디렉토리 경로를 반환 (루트이거나 부모가 없으면 None)
+pub fn get_parent_dir(path: &Path) -> Option<String> {
+    path.parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .map(|p| p.to_string_lossy().to_string())
+}
+
+/// 전달된 경로 목록 각각의 파일시스템 존재 여부를 순서대로 반환
+pub fn check_paths_exist(paths: &[String]) -> Vec<bool> {
+    paths.iter().map(|p| Path::new(p).exists()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,6 +205,28 @@ mod tests {
         let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
 
         assert_eq!(names, vec!["docs", "data.json", "LICENSE", "page.html", "README.md"]);
+
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn gets_parent_dir_and_checks_paths_exist() {
+        let root = temp_scan_dir("parent");
+        let child = root.join("sub");
+        fs::create_dir_all(&child).unwrap();
+        let missing = root.join("missing.txt");
+
+        assert_eq!(
+            get_parent_dir(&child),
+            Some(root.to_string_lossy().to_string())
+        );
+        assert_eq!(get_parent_dir(Path::new("single_segment")), None);
+
+        let exists = check_paths_exist(&[
+            child.to_string_lossy().to_string(),
+            missing.to_string_lossy().to_string(),
+        ]);
+        assert_eq!(exists, vec![true, false]);
 
         let _ = fs::remove_dir_all(root);
     }
